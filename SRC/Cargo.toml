@@ -1,11 +1,11 @@
 [package]
-workspace = "../.."
+workspace = "../../APK:plugins:Build/SRC"
 name = "apkaudio-ember"
 version = "0.1.0"
 edition.workspace = true
 
 [dependencies]
-apkaudio-contracts = { path = "../../contracts/rust" }
+apkaudio-contracts = { path = "../../APK:BareMetal/SRC/contracts/rust" }
 
 # NOT optional. The BER walker in `tree` is plain Rust and `self_test` reads
 # one TLV through it without an interpreter attached; only the `EmberParser`
