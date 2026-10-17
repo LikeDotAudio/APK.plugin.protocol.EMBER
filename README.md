@@ -9,7 +9,7 @@ Ember+ — the Lawo control protocol, as a Rust library.
 | **Used by** | the orchestrator (`APK:BareMetal/SRC/Core`) and oaRustCore; a member of the plugin workspace, so the shared plugin image compiles it |
 | **Workspace** | `APK:discovery/SRC/Cargo.toml` |
 
-Has a `config.ini` (`[ember]`), which the orchestrator publishes retained, so it still reads as a module on the bus. Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `POD:protocols/PROTOCOL:DEV:EMBER`.
+Has a `config.ini` (`[ember]`), which the orchestrator publishes retained, so it still reads as a module on the bus. Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `POD.protocols/PROTOCOL.DEV.EMBER`.
 
 ---
 
