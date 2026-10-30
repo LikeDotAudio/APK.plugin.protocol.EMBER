@@ -7,8 +7,8 @@ Ember+ — the Lawo control protocol — as a Rust library. Today that means one
 | | |
 |---|---|
 | **Recipe** | none — a library, not a container: it is linked into the binaries that use it |
-| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git) — crate `apkaudio-ember` (feature `python` for oaRustCore) |
-| **Used by** | oaRustCore (`PODS/POD.THICK/NODE.BareMetal/SRC/Core/CORE:engine:RUST/lib.rs`), which mounts the parser as the Python submodule `ember_tree` (`oaEmberTree_rs`); a member of the plugin workspace, so the shared plugin image compiles it |
+| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git) — crate `apkaudio-ember` (opt-in feature `python`; nothing enables it) |
+| **Used by** | no crate depends on it; oaRustCore no longer mounts `ember_tree`. A member of the plugin workspace, so the shared plugin image compiles it |
 | **Workspace** | `PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml` (shared `target/` at the repository root) |
 | **Family / Category** | LIBRARY — protocol library; no MQTT client, no socket, no port |
 
@@ -36,7 +36,7 @@ The crate links no MQTT client. The orchestrator (`NODE.BareMetal/SRC/Core/ORCHE
 
 The self test is reached through the contract's `outgoing/selftest_run` input; whatever supervises the crate runs `self_test_json` and files the answer.
 
-The Python half is mounted by oaRustCore as `ember_tree`, but no Python under `PODS/` imports it today.
+The Python half (`--features python`) is NOT mounted: oaRustCore dropped it, because no Python under `PODS/` imported it (`NODE.BareMetal/SRC/Core/CORE:engine:RUST/lib.rs`, the "NOT MOUNTED" comment), and no Cargo.toml in the tree enables the `python` feature. A Python caller re-adds the dependency with `features = ["python"]` and its `add_submodule!` in the same commit as the import.
 
 ## Build and test
 

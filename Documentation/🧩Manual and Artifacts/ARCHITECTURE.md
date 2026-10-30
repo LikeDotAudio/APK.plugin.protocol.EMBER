@@ -24,7 +24,7 @@ The BareMetal orchestrator walks `POD.THICK/LIBRARY/`, reads `topic` from this `
 ## Use
 
 ```rust
-use apkaudio_ember::tree; // with --features python: from oaRustCore import ember_tree
+use apkaudio_ember::tree; // the `python` pyclass is opt-in; oaRustCore no longer mounts it
 ```
 
 ```sh
