@@ -18,7 +18,7 @@ Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a 
 |---|---|
 | `SRC/src/tree.rs` | `parse_ber_tlv` — tag (incl. high-tag-number form), length (short and long form), value; constructed TLVs recurse into children. `EmberParser.parse_ber_payload(bytes)` (feature `python`) returns the tree as nested dicts `{tag, is_constructed, class, value}`, or `None` when the bytes do not parse. `oaembertree_rs` is the PyO3 module entry. |
 | `SRC/src/self_test.rs` | `self_test(Depth)` and `self_test_json(depth_word)` — the crate's self test under the `apkaudio_contracts::self_test` contract, module name `ember` |
-| `SRC/config.ini` | `[ember]` — `enabled`, `host`, `port`, `topic` |
+| `SRC/config.ini` | `[ember]` — `topic` only (the orchestrator's address for the retained config) |
 
 What it does **not** do, and the tests in `tree.rs` pin it so a change shows up red: no S101 framing, no Glow DTD decoding (tags come back as numbers), an indefinite length (`0x80`) is refused, and only the first top-level TLV of a buffer is returned — the rest is dropped.
 
@@ -34,7 +34,7 @@ The crate links no MQTT client. The orchestrator (`NODE.BareMetal/SRC/Core/ORCHE
 
 The self test is reached through the contract's `outgoing/selftest_run` input; whatever supervises the crate runs `self_test_json` and files the answer.
 
-`enabled`, `host` and `port` are read by nothing in this crate or in oaRustCore — they ride along in the published config only.
+The Python half is mounted by oaRustCore as `ember_tree`, but no Python under `PODS/` imports it today.
 
 ## Build and test
 
