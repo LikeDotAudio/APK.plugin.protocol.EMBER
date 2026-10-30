@@ -1,15 +1,60 @@
 # APK:lib:EMBER
 
-Ember+ — the Lawo control protocol, as a Rust library.
+Ember+ — the Lawo control protocol — as a Rust library. Today that means one thing: a BER (ASN.1 TLV) walker that turns an Ember+ payload into a tree of tags, and hands it to Python when built with `--features python`.
 
 | | |
 |---|---|
 | **Recipe** | none — a library, not a container: it is linked into the binaries that use it |
-| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git) — `apkaudio-ember` (feature `python` for oaRustCore) |
-| **Used by** | the orchestrator (`APK:BareMetal/SRC/Core`) and oaRustCore; a member of the plugin workspace, so the shared plugin image compiles it |
-| **Workspace** | `APK:discovery/SRC/Cargo.toml` |
+| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git) — crate `apkaudio-ember` (feature `python` for oaRustCore) |
+| **Used by** | oaRustCore (`PODS/POD.THICK/NODE.BareMetal/SRC/Core/CORE:engine:RUST/lib.rs`), which mounts the parser as the Python submodule `ember_tree` (`oaEmberTree_rs`); a member of the plugin workspace, so the shared plugin image compiles it |
+| **Workspace** | `PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml` (shared `target/` at the repository root) |
+| **Family / Category** | LIBRARY — protocol library; no MQTT client, no socket, no port |
 
-Has a `config.ini` (`[ember]`), which the orchestrator publishes retained, so it still reads as a module on the bus. Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `POD.protocols/PROTOCOL.DEV.EMBER`.
+Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `PODS/POD.protocols/PROTOCOL.DEV.EMBER`.
+
+## What it does
+
+| File | What is in it |
+|---|---|
+| `SRC/src/tree.rs` | `parse_ber_tlv` — tag (incl. high-tag-number form), length (short and long form), value; constructed TLVs recurse into children. `EmberParser.parse_ber_payload(bytes)` (feature `python`) returns the tree as nested dicts `{tag, is_constructed, class, value}`, or `None` when the bytes do not parse. `oaembertree_rs` is the PyO3 module entry. |
+| `SRC/src/self_test.rs` | `self_test(Depth)` and `self_test_json(depth_word)` — the crate's self test under the `apkaudio_contracts::self_test` contract, module name `ember` |
+| `SRC/config.ini` | `[ember]` — `enabled`, `host`, `port`, `topic` |
+
+What it does **not** do, and the tests in `tree.rs` pin it so a change shows up red: no S101 framing, no Glow DTD decoding (tags come back as numbers), an indefinite length (`0x80`) is refused, and only the first top-level TLV of a buffer is returned — the rest is dropped.
+
+## On the bus
+
+The crate links no MQTT client. The orchestrator (`NODE.BareMetal/SRC/Core/ORCHESTRATOR:hunter:VISA/src/mqtt.rs`) walks `POD.THICK/LIBRARY/`, parses this `config.ini` and publishes, retained:
+
+| Topic | Payload |
+|---|---|
+| `APK.audio/System/Protocols/ember/config` | the whole `config.ini` as JSON `{value, path, source: "backend"}` |
+| `APK.audio/System/Protocols/ember/status` | `online` |
+| `APK.audio/System/Protocols/ember/host` | the machine name (only on a broker the bench owns) |
+
+The self test is reached through the contract's `outgoing/selftest_run` input; whatever supervises the crate runs `self_test_json` and files the answer.
+
+`enabled`, `host` and `port` are read by nothing in this crate or in oaRustCore — they ride along in the published config only.
+
+## Build and test
+
+```sh
+cd PODS/POD.THICK/DISCOVERY.Engine/SRC
+cargo test -p apkaudio-ember                     # 11 tests: 7 on the BER walker, 4 on the self test
+cargo build -p apkaudio-ember --features python  # the PyO3 half
+```
+
+Checked 2026-10-30: `cargo test -p apkaudio-ember` — 11 passed.
+
+## Philosophy
+
+- **The self test is a plain function, not a bus loop.** Many crates in the workspace link no MQTT client, so whatever runs their self test is not them; a function over the crate's own machinery runs under the orchestrator, under `cargo test` and at a terminal, with no broker up (`SRC/src/self_test.rs`, header).
+- **Bake in, don't look up.** `config.ini` is read with `include_str!` so a self test cannot pass at a terminal and fail under the supervisor because of the working directory (`SRC/src/self_test.rs`, `CONFIG_INI`) — Bare Metal rule 6.
+- **Write the reader first.** `config.ini` declares no `topic_listen` / `topic_ignore` / `topic_publish`, because the bus ledger renders them as subscriptions and this crate subscribes to nothing (`SRC/config.ini`, closing comment).
+- **Refusal over fabrication.** A payload that does not parse comes back to Python as `None`, not as a partial tree; a truncated value is an error, not a short read (`SRC/src/tree.rs`, `parse_ber_payload` and `a_truncated_value_is_an_error_and_not_a_short_read`).
+- **Pin the limit, don't hide it.** The tests write down what the walker cannot do yet — indefinite lengths, trailing TLVs — so changing either arrives as a red test instead of silence (`SRC/src/tree.rs`, `mod tests` header).
+- **Only what needs the interpreter is gated.** The walker compiles in the default feature set; only the `EmberParser` pyclass sits behind `python` (`SRC/src/lib.rs`, `SRC/Cargo.toml`).
+- **A workspace boundary is a serialization boundary.** `self_test_json` takes a word and returns JSON so the `Core` workspace, with its own lockfile, never has to share a Rust type with this one (`SRC/src/self_test.rs`).
 
 ---
 
