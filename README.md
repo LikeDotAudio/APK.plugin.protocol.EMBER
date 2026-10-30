@@ -1,5 +1,7 @@
 # APK:lib:EMBER
 
+**Wiki:** [Documentation/README.md](Documentation/README.md) — principles, architecture, delivery.
+
 Ember+ — the Lawo control protocol — as a Rust library. Today that means one thing: a BER (ASN.1 TLV) walker that turns an Ember+ payload into a tree of tags, and hands it to Python when built with `--features python`.
 
 | | |
