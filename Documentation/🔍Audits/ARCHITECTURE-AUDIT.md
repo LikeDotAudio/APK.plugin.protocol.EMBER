@@ -11,11 +11,11 @@ Ember+ (Lawo) BER/ASN.1 TLV decoding as a Rust library crate `apkaudio-ember` 0.
 ## Context map
 | Talks to | How (topic / endpoint / file / import) | Relationship |
 |---|---|---|
-| `NODE.BareMetal` contracts crate `apkaudio-contracts` | Cargo `path = "../../../NODE.BareMetal/SRC/contracts/rust"` (`SRC/Cargo.toml`) | Shared Kernel (by path, not version) |
-| `DISCOVERY.Engine` workspace | `workspace = "../../../DISCOVERY.Engine/SRC"`; listed as member at `DISCOVERY.Engine/SRC/Cargo.toml:183` | Customer–Supplier (workspace host) |
+| APK.plugin.SDK `apkaudio-contracts` | Cargo git dependency, tag `sdk-v0.5` (`SRC/Cargo.toml`); patched to the local contracts inside the engine | Shared Kernel (versioned) |
+| `DISCOVERY.Engine` workspace | member through the link `DISCOVERY.Engine/SRC/members/LIB.EMBER` (standalone since 2026-10-30, contracts by `sdk-v0.5`) | Customer–Supplier (workspace host) |
 | Orchestrator (`NODE.BareMetal/.../ORCHESTRATOR:hunter:VISA/src/mqtt.rs`) | reads `SRC/config.ini` and publishes retained `APK.audio/System/Protocols/ember/{config,status,host}` | Published Language (config.ini → bus) |
 | Plugin runner (`DISCOVERY.Engine/SRC/RUNNER`) | calls `self_test_json(depth_word)` → JSON | Published Language (JSON across workspaces) |
-| `PROTOCOL.DEV.EMBER` (bench server) | none in code; its `ember_probe.py` comments name this crate's `parse_length` | Separate Ways |
+| `PROTOCOL.DEV.EMBER` (bench server) | its recorded root GetDirectory reply, copied to `SRC/fixtures/getdir-root-reply.hex`, is parsed by `SRC/tests/provider_getdirectory.rs` | Customer–Supplier (consumer-driven contract test) |
 | `nom`, `pyo3` | crate deps | Third-party |
 
 ## Scorecard
@@ -24,7 +24,7 @@ Ember+ (Lawo) BER/ASN.1 TLV decoding as a Rust library crate `apkaudio-ember` 0.
 | Coupling & Cohesion | 3 | Builds from its own checkout: contracts from APK.plugin.SDK by tag, engine membership through a `members/` link. The domain itself is cohesive. |
 | Boundary Integrity | 3 | `nom` stays behind the public `read_tlv`/`BerError`; the PyO3 adapter is its own module (`py.rs`); the Glow model waits for its first consumer by design. |
 | Duplication Control | 2 | BER TLV reading is re-implemented in `PLUGIN.TRENDNET` (`read_tlv`) and, shallowly, in `PROTOCOL.DEV.EMBER`. The `MODULE` constant and the `config.ini` section are kept in step by a test (good). |
-| Testing & Contracts | 2 | 12 unit tests pin both what the walker does and what it cannot do; one command runs them; still no consumer to contract-test against. |
+| Testing & Contracts | 3 | 12 unit tests pin what the walker does and cannot do, and a consumer-driven test parses PROTOCOL.DEV.EMBER's recorded GetDirectory reply (3 named nodes); one standalone command runs them. |
 | Change management | 3 | Marked DORMANT in README, crate doc and Cargo `description`, with the exit named; the remote/folder/crate mapping is recorded in DELIVERY. |
 Score key: 3 meets the standard · 2 minor gaps · 1 significant gaps · 0 absent / violated.
 

@@ -2,7 +2,7 @@
 
 ← [Wiki home](../README.md)
 
-Crate `apkaudio-ember` (`SRC/Cargo.toml`), a member of the `DISCOVERY.Engine/SRC` workspace. A BER (ASN.1 TLV) walker for Ember+ payloads. No socket, no MQTT client, no port.
+Crate `apkaudio-ember` (`SRC/Cargo.toml`), standalone (SDK by tag), and a member of the `DISCOVERY.Engine/SRC` workspace through the link `SRC/members/LIB.EMBER`. A BER (ASN.1 TLV) walker for Ember+ payloads. No socket, no MQTT client, no port.
 
 ## Files
 
@@ -32,6 +32,8 @@ let (tlv, rest) = read_tlv(&bytes)?;   // BerError on truncation / indefinite le
 
 ```sh
 cd PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test  -p apkaudio-ember                     # 12 tests — the one check
+cargo test  -p apkaudio-ember                     # 12 unit + 1 contract test — the one check
+# SRC/tests/provider_getdirectory.rs walks SRC/fixtures/getdir-root-reply.hex (PROTOCOL.DEV.EMBER's
+# recorded root GetDirectory reply): S101 de-framed + CRC checked, then read_tlv → 3 Nodes, Control Surface 1..3
 cargo check -p apkaudio-ember --features python
 ```

@@ -9,7 +9,7 @@
 | **Recipe** | none — a library, not a container: it is linked into the binaries that use it |
 | **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git; the remote keeps its pre-library name, folder `LIB.EMBER` = crate `apkaudio-ember` = remote `APK.plugin.protocol.EMBER`) — crate `apkaudio-ember` (opt-in feature `python`; nothing enables it) |
 | **Used by** | no crate depends on it; oaRustCore no longer mounts `ember_tree`. A member of the plugin workspace, so the shared plugin image compiles it |
-| **Workspace** | `PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml` (shared `target/` at the repository root) |
+| **Workspace** | none of its own — builds standalone (`cargo test` in `SRC/`, SDK by tag `sdk-v0.5`); the DISCOVERY.Engine workspace reaches it through the link `SRC/members/LIB.EMBER` |
 | **Family / Category** | LIBRARY — protocol library; no MQTT client, no socket, no port |
 
 Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `PODS/POD.protocols/PROTOCOL.DEV.EMBER`.
@@ -43,11 +43,12 @@ The Python half (`--features python`) is NOT mounted: oaRustCore dropped it, bec
 
 ```sh
 cd PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test  -p apkaudio-ember                    # 12 tests: 8 on the BER walker, 4 on the self test
+cargo test  -p apkaudio-ember                    # 12 unit tests (8 BER walker, 4 self test) + 1 contract test on the provider's recorded GetDirectory reply
+# or, standalone: cd PODS/POD.THICK/LIBRARY/LIB.EMBER/SRC && cargo test
 cargo check -p apkaudio-ember --features python  # the PyO3 half still compiles
 ```
 
-Checked 2026-10-30: `cargo test -p apkaudio-ember` — 12 passed; `--features python` checks clean.
+Checked 2026-10-30: `cargo test -p apkaudio-ember` — 12 + 1 passed; `--features python` checks clean.
 
 ## Philosophy
 

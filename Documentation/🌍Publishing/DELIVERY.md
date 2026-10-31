@@ -6,12 +6,12 @@ A library, so it ships inside the binaries that link it:
 
 | Where | How |
 |---|---|
-| `apk-plugins:local` (`DISCOVERY.Engine`) | workspace member (`DISCOVERY.Engine/SRC/Cargo.toml` line 164); `DISCOVERY.Engine/Docker/Dockerfile` line 61 copies `LIBRARY/` whole |
+| `apk-plugins:local` (`DISCOVERY.Engine`) | workspace member through the link `DISCOVERY.Engine/SRC/members/LIB.EMBER`; `DISCOVERY.Engine/Docker/Dockerfile` line 61 copies `LIBRARY/` whole |
 | `node-baremetal:local` (`NODE.BareMetal`) | `NODE.BareMetal/Docker/Dockerfile` line 68 copies `SRC/`; compiled as a member of the plugin workspace; oaRustCore (`NODE.BareMetal/SRC/Core/Cargo.toml`) no longer links it |
 
 Rebuild after a change: `PODS/POD.manager/MANAGER.Docktor/K8/up-stack.sh DISCOVERY.Engine` and `… NODE.BareMetal`.
 
-Test (the one check — no CI, by the root's deliberate choice): `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-ember` (12 pass) and `cargo check -p apkaudio-ember --features python`. Smoke: `python3 .apk.scripts/smoke.py PODS/POD.THICK/LIBRARY/LIB.EMBER` (root; repo pushed) — [SMOKE.md](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md).
+Test (the one check — no CI, by the root's deliberate choice): `cd PODS/POD.THICK/LIBRARY/LIB.EMBER/SRC && cargo test` (standalone) or `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-ember` (12 + 1 pass), and `cargo check -p apkaudio-ember --features python`. Smoke: `python3 .apk.scripts/smoke.py PODS/POD.THICK/LIBRARY/LIB.EMBER` (root; repo pushed) — [SMOKE.md](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md).
 
 **Names:** folder `LIB.EMBER` = crate `apkaudio-ember` = GitHub remote `APK.plugin.protocol.EMBER` (the remote keeps its pre-library name; renaming it is a GitHub setting, left to the owner).
 
@@ -25,3 +25,4 @@ Test (the one check — no CI, by the root's deliberate choice): `cd PODS/POD.TH
 - **Glow node model** — Kept by design: written with the first consumer, against what it reads ("write the reader first", PRINCIPLES), not guessed ahead of one.
 - **Remote name vs folder/crate** — mapping recorded above under "Names" (renaming the GitHub repository is an owner action).
 - **Builds from its own repository** — `SRC/Cargo.toml` names no workspace, sets `edition = "2024"` and takes `apkaudio-contracts` from APK.plugin.SDK by tag `sdk-v0.5` (the `.apk.scripts/plugin_standalone.py` shape); `.gitignore` keeps the standalone `Cargo.lock` out. The DISCOVERY.Engine workspace reaches it through the link `SRC/members/LIB.EMBER` (landed with this change). Verified: a copy of `SRC/` alone runs `cargo test --offline` green against `sdk-v0.5` (12 tests); the check is now `cargo test` in `SRC/`.
+- **Consumer-driven contract test against the real provider** — `SRC/tests/provider_getdirectory.rs` parses `SRC/fixtures/getdir-root-reply.hex` (copied from PROTOCOL.DEV.EMBER `SRC/fixtures/`, the bench provider's root GetDirectory reply, TREE_LAYOUT_VERSION 1): S101 de-framing and CRC-16 check (test scaffolding), the EmBER header, then `read_tlv` through Glow Root → RootElementCollection → 3 Nodes, asserting numbers 1..3 named `Control Surface 1..3` in order. The provider's `SRC/test.sh` checks a fresh reply against the same file. Verified: `cargo test` standalone and `cargo test -p apkaudio-ember` in the engine (12 + 1 pass).
