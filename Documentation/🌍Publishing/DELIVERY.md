@@ -17,6 +17,11 @@ Test (the one check — no CI, by the root's deliberate choice): `cd PODS/POD.TH
 
 **Not automated:** no CI; no gate runs its tests; `--keep-going` in the plugin image means a compile failure here would not stop that build. No live URL.
 
+## Delivered 2026-10-31: portable file names (no `:` `|` or case twins)
+
+- The monorepo now checks out on Windows and macOS: no tracked name holds `<>:"|?*`, a trailing dot or space, a device name or a case-only twin. Colon folders became dot folders (the POD.x convention).
+- References to the renamed folders updated (`ORCHESTRATOR.hunter.VISA`, `CORE.engine.RUST`). Docs/comments only, no behaviour change.
+
 ## Delivered from the 2026-10-30 audit
 
 - **Consumer or dormant: decided dormant** — README, crate doc and Cargo `description` say DORMANT, with the exit named (LIB.NCP-style retirement if nothing adopts it). Kept rather than retired because it is the candidate shared BER reader: `tree::read_tlv` and `BerTlv`/`BerValue` are now public (with `nom` behind a `BerError`), ready for PLUGIN.TRENDNET's `read_tlv` or the PROTOCOL.DEV.EMBER probe to adopt.
