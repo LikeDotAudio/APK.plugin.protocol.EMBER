@@ -11,6 +11,16 @@ A library, so it ships inside the binaries that link it:
 
 Rebuild after a change: `PODS/POD.manager/MANAGER.Docktor/K8/up-stack.sh DISCOVERY.Engine` and `… NODE.BareMetal`.
 
-Test: `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-ember` (11 pass). Smoke: `python3 .apk.scripts/smoke.py PODS/POD.THICK/LIBRARY/LIB.EMBER` (root; repo pushed) — [SMOKE.md](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md).
+Test (the one check — no CI, by the root's deliberate choice): `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-ember` (12 pass) and `cargo check -p apkaudio-ember --features python`. Smoke: `python3 .apk.scripts/smoke.py PODS/POD.THICK/LIBRARY/LIB.EMBER` (root; repo pushed) — [SMOKE.md](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md).
+
+**Names:** folder `LIB.EMBER` = crate `apkaudio-ember` = GitHub remote `APK.plugin.protocol.EMBER` (the remote keeps its pre-library name; renaming it is a GitHub setting, left to the owner).
 
 **Not automated:** no CI; no gate runs its tests; `--keep-going` in the plugin image means a compile failure here would not stop that build. No live URL.
+
+## Delivered from the 2026-10-30 audit
+
+- **Consumer or dormant: decided dormant** — README, crate doc and Cargo `description` say DORMANT, with the exit named (LIB.NCP-style retirement if nothing adopts it). Kept rather than retired because it is the candidate shared BER reader: `tree::read_tlv` and `BerTlv`/`BerValue` are now public (with `nom` behind a `BerError`), ready for PLUGIN.TRENDNET's `read_tlv` or the PROTOCOL.DEV.EMBER probe to adopt.
+- **PyO3 adapter split out** — `EmberParser`, `to_py_dict` and `#[pymodule] oaembertree_rs` moved from `tree.rs` to `SRC/src/py.rs`, compiled only with `python`; `tree.rs` is pure BER (the `dead_code` allowances it needed are gone; the crate-wide lint allow is now only under `python`). Verified `cargo test -p apkaudio-ember` 12 pass (new `the_public_door_agrees_with_the_walker_and_hides_nom`), `cargo check -p apkaudio-ember --features python` clean.
+- **Tests run per change as one command** — no workflow here (the root CI verifies nothing on purpose); the check is the two commands under "Test" above.
+- **Glow node model** — Kept by design: written with the first consumer, against what it reads ("write the reader first", PRINCIPLES), not guessed ahead of one.
+- **Remote name vs folder/crate** — mapping recorded above under "Names" (renaming the GitHub repository is an owner action).

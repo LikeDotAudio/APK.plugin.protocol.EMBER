@@ -1,6 +1,7 @@
 [package]
 workspace = "../../../DISCOVERY.Engine/SRC"
 name = "apkaudio-ember"
+description = "DORMANT — a BER TLV walker for Ember+; no consumer yet (see README)"
 version = "0.1.0"
 edition.workspace = true
 

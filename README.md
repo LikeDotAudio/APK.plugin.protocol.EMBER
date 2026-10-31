@@ -2,12 +2,12 @@
 
 **Wiki:** [Documentation/README.md](Documentation/README.md) — principles, architecture, delivery.
 
-Ember+ — the Lawo control protocol — as a Rust library. Today that means one thing: a BER (ASN.1 TLV) walker that turns an Ember+ payload into a tree of tags, and hands it to Python when built with `--features python`.
+**Status: DORMANT** — no crate or process depends on it (decided 2026-10-30: kept as the candidate shared BER reader, retired LIB.NCP-style if nothing adopts it). Ember+ — the Lawo control protocol — as a Rust library. Today that means one thing: a BER (ASN.1 TLV) walker that turns an Ember+ payload into a tree of tags, and hands it to Python when built with `--features python`.
 
 | | |
 |---|---|
 | **Recipe** | none — a library, not a container: it is linked into the binaries that use it |
-| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git) — crate `apkaudio-ember` (opt-in feature `python`; nothing enables it) |
+| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git; the remote keeps its pre-library name, folder `LIB.EMBER` = crate `apkaudio-ember` = remote `APK.plugin.protocol.EMBER`) — crate `apkaudio-ember` (opt-in feature `python`; nothing enables it) |
 | **Used by** | no crate depends on it; oaRustCore no longer mounts `ember_tree`. A member of the plugin workspace, so the shared plugin image compiles it |
 | **Workspace** | `PODS/POD.THICK/DISCOVERY.Engine/SRC/Cargo.toml` (shared `target/` at the repository root) |
 | **Family / Category** | LIBRARY — protocol library; no MQTT client, no socket, no port |
@@ -18,7 +18,8 @@ Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a 
 
 | File | What is in it |
 |---|---|
-| `SRC/src/tree.rs` | `parse_ber_tlv` — tag (incl. high-tag-number form), length (short and long form), value; constructed TLVs recurse into children. `EmberParser.parse_ber_payload(bytes)` (feature `python`) returns the tree as nested dicts `{tag, is_constructed, class, value}`, or `None` when the bytes do not parse. `oaembertree_rs` is the PyO3 module entry. |
+| `SRC/src/tree.rs` | pure BER: `read_tlv(bytes) -> Result<(BerTlv, rest), BerError>` (public; `nom` stays inside) — tag (incl. high-tag-number form), length (short and long form), value; constructed TLVs recurse into children (`BerTlv { tag, is_constructed, class, value: BerValue::{Primitive, Constructed} }`). |
+| `SRC/src/py.rs` | feature `python` only: `EmberParser.parse_ber_payload(bytes)` returns the tree as nested dicts `{tag, is_constructed, class, value}`, or `None` when the bytes do not parse; `oaembertree_rs` is the PyO3 module entry. |
 | `SRC/src/self_test.rs` | `self_test(Depth)` and `self_test_json(depth_word)` — the crate's self test under the `apkaudio_contracts::self_test` contract, module name `ember` |
 | `SRC/config.ini` | `[ember]` — `topic` only (the orchestrator's address for the retained config) |
 
@@ -42,11 +43,11 @@ The Python half (`--features python`) is NOT mounted: oaRustCore dropped it, bec
 
 ```sh
 cd PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test -p apkaudio-ember                     # 11 tests: 7 on the BER walker, 4 on the self test
-cargo build -p apkaudio-ember --features python  # the PyO3 half
+cargo test  -p apkaudio-ember                    # 12 tests: 8 on the BER walker, 4 on the self test
+cargo check -p apkaudio-ember --features python  # the PyO3 half still compiles
 ```
 
-Checked 2026-10-30: `cargo test -p apkaudio-ember` — 11 passed.
+Checked 2026-10-30: `cargo test -p apkaudio-ember` — 12 passed; `--features python` checks clean.
 
 ## Philosophy
 

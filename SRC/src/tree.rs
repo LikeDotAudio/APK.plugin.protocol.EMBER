@@ -1,17 +1,16 @@
 // Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
 // MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
-// oaComEmber/Methods/oaEmberTree_rs/mod.rs
-// Author: Anthony Peter Kuzub (via Gemini)
-// Version: 20260413.1400.1
-//
-// Description: Native Ember+ tree parser and manager. Handles 
-// hierarchical data structures and parameter synchronization 
-// for broadcast control networks.
+//! The BER walker: plain Rust over `nom`, no interpreter.
+//!
+//! Pure BER (X.690) — tag, length, value; constructed values recurse. The
+//! Python adapter that hands a parsed tree to an interpreter is `crate::py`
+//! (feature `python`), split out of this file on 2026-10-30 so the domain
+//! module carries no PyO3.
+//!
+//! No Ember+ (Glow) node model above the raw TLV yet, deliberately: it lands
+//! with the first consumer, written against what that consumer reads (see
+//! PRINCIPLES "write the reader first").
 
-#[cfg(feature = "python")]
-use pyo3::prelude::*;
-#[cfg(feature = "python")]
-use pyo3::types::{PyDict, PyBytes, PyList};
 use nom::{
     IResult,
     bytes::complete::take,
@@ -19,75 +18,51 @@ use nom::{
     error::Error,
 };
 
-#[cfg(feature = "python")]
-#[pyclass]
-struct EmberParser;
-
-#[cfg(feature = "python")]
-#[pymethods]
-impl EmberParser {
-    #[new]
-    fn new() -> Self {
-        EmberParser
-    }
-
-    fn parse_ber_payload<'py>(&self, py: Python<'py>, data: &'py [u8]) -> PyResult<Option<Bound<'py, PyDict>>> {
-        match parse_ber_tlv(data) {
-            Ok((_, tlv)) => {
-                let dict = tlv.to_py_dict(py)?;
-                Ok(Some(dict))
-            }
-            Err(_) => Ok(None),
-        }
-    }
+/// One BER TLV: the header read off the wire, and its value borrowed from
+/// the input. Public so a BER reader elsewhere (PLUGIN.TRENDNET's `read_tlv`,
+/// the `PROTOCOL.DEV.EMBER` probe) can adopt this one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BerTlv<'a> {
+    /// The tag number (high-tag-number form folded in).
+    pub tag: u32,
+    pub is_constructed: bool,
+    /// 0 universal, 1 application, 2 context-specific, 3 private.
+    pub class: u8,
+    pub value: BerValue<'a>,
 }
 
-// The tag, the constructed flag and the class are on the wire and are parsed
-// out of it; today the only reader of the three is `to_py_dict`, so a build
-// without the `python` feature sees them as dead. They are not removable --
-// dropping a field from a TLV header would change what the walker parses --
-// so the lint is answered where it fires rather than crate-wide. PLAN-645.01.
-#[cfg_attr(not(feature = "python"), allow(dead_code))]
-#[derive(Debug)]
-struct BerTlv<'a> {
-    tag: u32,
-    is_constructed: bool,
-    class: u8,
-    value: BerValue<'a>,
-}
-
-#[cfg_attr(not(feature = "python"), allow(dead_code))]
-#[derive(Debug)]
-enum BerValue<'a> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BerValue<'a> {
     Primitive(&'a [u8]),
     Constructed(Vec<BerTlv<'a>>),
 }
 
-#[cfg(feature = "python")]
-impl<'a> BerTlv<'a> {
-    fn to_py_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        let dict = PyDict::new_bound(py);
-        dict.set_item("tag", self.tag)?;
-        dict.set_item("is_constructed", self.is_constructed)?;
-        dict.set_item("class", self.class)?;
-        
-        match &self.value {
-            BerValue::Primitive(p) => {
-                dict.set_item("value", PyBytes::new_bound(py, p))?;
-            }
-            BerValue::Constructed(c) => {
-                let list = PyList::empty_bound(py);
-                for item in c {
-                    list.append(item.to_py_dict(py)?)?;
-                }
-                dict.set_item("value", list)?;
-            }
-        }
-        Ok(dict)
+/// Why bytes are not one BER TLV this walker reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BerError(pub String);
+
+impl std::fmt::Display for BerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "BER: {}", self.0)
     }
 }
 
-// Inline comment: Logic for parse_tag
+impl std::error::Error for BerError {}
+
+/// Read one TLV off the front of `bytes`: the TLV and the bytes after it.
+///
+/// The crate's public door; `nom` stays behind it. Refuses an indefinite
+/// length and a value shorter than its length says.
+pub fn read_tlv(bytes: &[u8]) -> Result<(BerTlv<'_>, &[u8]), BerError> {
+    parse_ber_tlv(bytes)
+        .map(|(rest, tlv)| (tlv, rest))
+        .map_err(|e| BerError(match e {
+            nom::Err::Incomplete(_) => "truncated".to_string(),
+            nom::Err::Error(e) | nom::Err::Failure(e) => format!("{:?} at {} bytes from the end", e.code, e.input.len()),
+        }))
+}
+
+/// The identifier octets: class, constructed bit, tag number.
 fn parse_tag(input: &[u8]) -> IResult<&[u8], (u32, bool, u8)> {
     let (input, first_byte) = u8(input)?;
     let class = (first_byte & 0xC0) >> 6;
@@ -112,7 +87,7 @@ fn parse_tag(input: &[u8]) -> IResult<&[u8], (u32, bool, u8)> {
     }
 }
 
-// Inline comment: Logic for parse_length
+/// The length octets: short or long form; indefinite (`0x80`) is refused.
 fn parse_length(input: &[u8]) -> IResult<&[u8], usize> {
     let (input, first_byte) = u8(input)?;
     if first_byte == 0x80 {
@@ -135,8 +110,8 @@ fn parse_length(input: &[u8]) -> IResult<&[u8], usize> {
     }
 }
 
-// Inline comment: Logic for parse_ber_tlv
-fn parse_ber_tlv(input: &[u8]) -> IResult<&[u8], BerTlv<'_>> {
+/// One TLV off the front of `input`; the remainder is handed back.
+pub(crate) fn parse_ber_tlv(input: &[u8]) -> IResult<&[u8], BerTlv<'_>> {
     let (input, (tag, is_constructed, class)) = parse_tag(input)?;
     let (input, length) = parse_length(input)?;
     let (input, value_bytes) = take(length)(input)?;
@@ -163,14 +138,6 @@ fn parse_ber_tlv(input: &[u8]) -> IResult<&[u8], BerTlv<'_>> {
             value: BerValue::Primitive(value_bytes),
         }))
     }
-}
-
-#[cfg(feature = "python")]
-#[pymodule]
-// Inline comment: Logic for oaembertree_rs
-pub fn oaembertree_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<EmberParser>()?;
-    Ok(())
 }
 
 #[cfg(test)]
@@ -276,6 +243,16 @@ mod tests {
     }
 
     #[test]
+    fn the_public_door_agrees_with_the_walker_and_hides_nom() {
+        let (tlv, rest) = read_tlv(&[0x02, 0x01, 0x2A, 0xFF]).unwrap();
+        assert_eq!((tlv.tag, tlv.class, tlv.is_constructed), (2, 0, false));
+        assert_eq!(tlv.value, BerValue::Primitive(&[0x2A]));
+        assert_eq!(rest, &[0xFF]);
+        assert!(read_tlv(&[0x04, 0x04, 0xAA]).is_err());
+        assert!(read_tlv(&[0x30, 0x80, 0x00, 0x00]).is_err(), "indefinite length");
+    }
+
+    #[test]
     fn everything_after_the_first_top_level_tlv_is_dropped() {
         // `parse_ber_tlv` hands the remainder back, and it is real: two TLVs in
         // one payload leave the second unread here.
@@ -285,7 +262,7 @@ mod tests {
         assert_eq!(primitive(&first), vec![0x01]);
         assert_eq!(rest, &[0x02, 0x01, 0x02]);
 
-        // And `EmberParser::parse_ber_payload` discards that remainder -- it
+        // And `EmberParser::parse_ber_payload` (crate::py) discards that remainder -- it
         // matches `Ok((_, tlv))`. So a payload carrying two root TLVs reaches
         // Python as one. Ember+ frames a tree as a single root, so this holds
         // today; it is written down because nothing else says it.
@@ -294,9 +271,8 @@ mod tests {
 
 /// Read one BER TLV, for `crate::self_test`.
 ///
-/// Same door as `ocp1::self_test_parse`, and for the same reason: the walker is
-/// otherwise reachable only through `#[pymethods]`, and a crate that can only
-/// be tested with an interpreter attached cannot be tested by its supervisor.
+/// A door that asserts the walker's answer, so the self test checks rather
+/// than merely calls it.
 pub(crate) fn self_test_tlv(bytes: &[u8]) -> Result<(), String> {
     match parse_ber_tlv(bytes) {
         Ok((rest, tlv)) => {

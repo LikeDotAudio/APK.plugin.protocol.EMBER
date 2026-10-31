@@ -9,7 +9,8 @@ Crate `apkaudio-ember` (`SRC/Cargo.toml`), a member of the `DISCOVERY.Engine/SRC
 | File | What |
 |---|---|
 | `SRC/src/lib.rs` | `pub mod tree; pub mod self_test;` and the feature notes |
-| `SRC/src/tree.rs` | `parse_tag` (incl. high-tag-number form), `parse_length` (short and long form; `0x80` indefinite refused), `parse_ber_tlv` (constructed TLVs recurse into children); `self_test_tlv`; with `--features python`: `EmberParser.parse_ber_payload(bytes)` → nested dicts `{tag, is_constructed, class, value}` or `None`, and the PyO3 module `oaembertree_rs` |
+| `SRC/src/tree.rs` | pure BER, no PyO3: `parse_tag` (incl. high-tag-number form), `parse_length` (short and long form; `0x80` indefinite refused), `parse_ber_tlv` (crate-private, `nom`; constructed TLVs recurse); public `read_tlv` → `(BerTlv, rest)` or `BerError`; `self_test_tlv` |
+| `SRC/src/py.rs` | `--features python` only: `EmberParser.parse_ber_payload(bytes)` → nested dicts `{tag, is_constructed, class, value}` or `None`, and the PyO3 module `oaembertree_rs` |
 | `SRC/src/self_test.rs` | `self_test(Depth)` and `self_test_json(word)` under `apkaudio_contracts::self_test`, module name `ember` |
 | `SRC/config.ini` | `[ember] topic = APK.audio/System/Protocols/ember` |
 
@@ -24,11 +25,13 @@ The BareMetal orchestrator walks `POD.THICK/LIBRARY/`, reads `topic` from this `
 ## Use
 
 ```rust
-use apkaudio_ember::tree; // the `python` pyclass is opt-in; oaRustCore no longer mounts it
+use apkaudio_ember::tree::{read_tlv, BerTlv, BerValue};
+let (tlv, rest) = read_tlv(&bytes)?;   // BerError on truncation / indefinite length
+// the `python` pyclass (src/py.rs) is opt-in; oaRustCore no longer mounts it
 ```
 
 ```sh
 cd PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test -p apkaudio-ember                      # 11 tests
-cargo build -p apkaudio-ember --features python
+cargo test  -p apkaudio-ember                     # 12 tests — the one check
+cargo check -p apkaudio-ember --features python
 ```
