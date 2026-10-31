@@ -9,7 +9,7 @@
 | **Recipe** | none — a library, not a container: it is linked into the binaries that use it |
 | **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git; the remote keeps its pre-library name, folder `LIB.EMBER` = crate `apkaudio-ember` = remote `APK.plugin.protocol.EMBER`) — crate `apkaudio-ember` (opt-in feature `python`; nothing enables it) |
 | **Used by** | no crate depends on it; oaRustCore no longer mounts `ember_tree`. A member of the plugin workspace, so the shared plugin image compiles it |
-| **Workspace** | none of its own — builds standalone (`cargo test` in `SRC/`, SDK by tag `sdk-v0.5`); the DISCOVERY.Engine workspace reaches it through the link `SRC/members/LIB.EMBER` |
+| **Workspace** | none of its own — builds standalone (`cargo test` in `SRC/`, SDK by tag `sdk-v0.7`); the DISCOVERY.Engine workspace reaches it through the link `SRC/members/LIB.EMBER` |
 | **Family / Category** | LIBRARY — protocol library; no MQTT client, no socket, no port |
 
 Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `PODS/POD.protocols/PROTOCOL.DEV.EMBER`.
@@ -27,7 +27,7 @@ What it does **not** do, and the tests in `tree.rs` pin it so a change shows up 
 
 ## On the bus
 
-The crate links no MQTT client. The orchestrator (`NODE.BareMetal/SRC/Core/ORCHESTRATOR:hunter:VISA/src/mqtt.rs`) walks `POD.THICK/LIBRARY/`, parses this `config.ini` and publishes, retained:
+The crate links no MQTT client. The orchestrator (`NODE.BareMetal/SRC/Core/ORCHESTRATOR.hunter.VISA/src/mqtt.rs`) walks `POD.THICK/LIBRARY/`, parses this `config.ini` and publishes, retained:
 
 | Topic | Payload |
 |---|---|
@@ -37,7 +37,7 @@ The crate links no MQTT client. The orchestrator (`NODE.BareMetal/SRC/Core/ORCHE
 
 The self test is reached through the contract's `outgoing/selftest_run` input; whatever supervises the crate runs `self_test_json` and files the answer.
 
-The Python half (`--features python`) is NOT mounted: oaRustCore dropped it, because no Python under `PODS/` imported it (`NODE.BareMetal/SRC/Core/CORE:engine:RUST/lib.rs`, the "NOT MOUNTED" comment), and no Cargo.toml in the tree enables the `python` feature. A Python caller re-adds the dependency with `features = ["python"]` and its `add_submodule!` in the same commit as the import.
+The Python half (`--features python`) is NOT mounted: oaRustCore dropped it, because no Python under `PODS/` imported it (`NODE.BareMetal/SRC/Core/CORE.engine.RUST/lib.rs`, the "NOT MOUNTED" comment), and no Cargo.toml in the tree enables the `python` feature. A Python caller re-adds the dependency with `features = ["python"]` and its `add_submodule!` in the same commit as the import.
 
 ## Build and test
 
