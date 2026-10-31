@@ -13,7 +13,7 @@ Ember+ (Lawo) BER/ASN.1 TLV decoding as a Rust library crate `apkaudio-ember` 0.
 |---|---|---|
 | APK.plugin.SDK `apkaudio-contracts` | Cargo git dependency, tag `sdk-v0.5` (`SRC/Cargo.toml`); patched to the local contracts inside the engine | Shared Kernel (versioned) |
 | `DISCOVERY.Engine` workspace | member through the link `DISCOVERY.Engine/SRC/members/LIB.EMBER` (standalone since 2026-10-30, contracts by `sdk-v0.5`) | Customer–Supplier (workspace host) |
-| Orchestrator (`NODE.BareMetal/.../ORCHESTRATOR:hunter:VISA/src/mqtt.rs`) | reads `SRC/config.ini` and publishes retained `APK.audio/System/Protocols/ember/{config,status,host}` | Published Language (config.ini → bus) |
+| Orchestrator (`NODE.BareMetal/.../ORCHESTRATOR.hunter.VISA/src/mqtt.rs`) | reads `SRC/config.ini` and publishes retained `APK.audio/System/Protocols/ember/{config,status,host}` | Published Language (config.ini → bus) |
 | Plugin runner (`DISCOVERY.Engine/SRC/RUNNER`) | calls `self_test_json(depth_word)` → JSON | Published Language (JSON across workspaces) |
 | `PROTOCOL.DEV.EMBER` (bench server) | its recorded root GetDirectory reply, copied to `SRC/fixtures/getdir-root-reply.hex`, is parsed by `SRC/tests/provider_getdirectory.rs` | Customer–Supplier (consumer-driven contract test) |
 | `nom`, `pyo3` | crate deps | Third-party |
