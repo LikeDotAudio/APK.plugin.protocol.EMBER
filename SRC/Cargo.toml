@@ -1,12 +1,15 @@
 [package]
-workspace = "../../../DISCOVERY.Engine/SRC"
 name = "apkaudio-ember"
 description = "DORMANT — a BER TLV walker for Ember+; no consumer yet (see README)"
 version = "0.1.0"
-edition.workspace = true
+edition = "2024"
 
 [dependencies]
-apkaudio-contracts = { path = "../../../NODE.BareMetal/SRC/contracts/rust" }
+# From APK.plugin.SDK by tag, so a clone of this repository builds alone
+# (.apk.scripts/plugin_standalone.py). In the monorepo the DISCOVERY.Engine
+# workspace's [patch] — and, run from this folder, the generated, untracked
+# .cargo/config.toml — point it back at the local contracts.
+apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.5" }
 
 # NOT optional. The BER walker in `tree` is plain Rust and `self_test` reads
 # one TLV through it without an interpreter attached; only the `EmberParser`
