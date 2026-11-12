@@ -9,7 +9,7 @@ edition = "2024"
 # (.apk.scripts/plugin_standalone.py). In the monorepo the DISCOVERY.Engine
 # workspace's [patch] — and, run from this folder, the generated, untracked
 # .cargo/config.toml — point it back at the local contracts.
-apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.3" }
+apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.4" }
 
 # NOT optional. The BER walker in `tree` is plain Rust and `self_test` reads
 # one TLV through it without an interpreter attached; only the `EmberParser`
