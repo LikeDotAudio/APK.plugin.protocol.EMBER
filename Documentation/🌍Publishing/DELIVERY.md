@@ -33,5 +33,11 @@ Test (the one check — no CI, by the root's deliberate choice): `cd PODS/POD.TH
 - **Consumer-driven contract test against the real provider** — `SRC/tests/provider_getdirectory.rs` parses `SRC/fixtures/getdir-root-reply.hex` (copied from PROTOCOL.DEV.EMBER `SRC/fixtures/`, the bench provider's root GetDirectory reply, TREE_LAYOUT_VERSION 1): S101 de-framing and CRC-16 check (test scaffolding), the EmBER header, then `read_tlv` through Glow Root → RootElementCollection → 3 Nodes, asserting numbers 1..3 named `Control Surface 1..3` in order. The provider's `SRC/test.sh` checks a fresh reply against the same file. Verified: `cargo test` standalone and `cargo test -p apkaudio-ember` in the engine (12 + 1 pass).
 - **SDK `sdk-v0.9`** (PLAN-3432.01) — `SRC/Cargo.toml` takes the SDK at `tag = "sdk-v0.9"`. Verified 2026-10-31: the tree alone (`git archive`, no `.cargo` patch) against GitHub, `cargo test --workspace --locked` in `SRC` — 13 pass; one `apkaudio-contracts` in the lock.
 
+## Delivered 2026-11-11 – 2026-11-12
+
+From this repository's own commits (the commit message is the record):
+
+- pin sdk-v2.4 (ROAD-3731: contracts 2.4.0 published) (`77f09cf`)
+
 ## Releases
 - **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
