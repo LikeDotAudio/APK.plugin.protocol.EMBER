@@ -9,7 +9,7 @@
 | **Recipe** | none — a library, not a container: it is linked into the binaries that use it |
 | **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.EMBER.git; the remote keeps its pre-library name, folder `LIB.EMBER` = crate `apkaudio-ember` = remote `APK.plugin.protocol.EMBER`) — crate `apkaudio-ember` (opt-in feature `python`; nothing enables it) |
 | **Used by** | no crate depends on it; oaRustCore no longer mounts `ember_tree`. A member of the plugin workspace, so the shared plugin image compiles it |
-| **Workspace** | none of its own — builds standalone (`cargo test` in `SRC/`, SDK by tag `sdk-v0.7`); the DISCOVERY.Engine workspace reaches it through the link `SRC/members/LIB.EMBER` |
+| **Workspace** | none of its own — builds standalone (`cargo test` in `SRC/`, SDK by tag `sdk-v2.5`); the DISCOVERY.Engine workspace reaches it through the link `SRC/members/LIB.EMBER` |
 | **Family / Category** | LIBRARY — protocol library; no MQTT client, no socket, no port |
 
 Was `APK:BareMetal/PLUGINS/PLUGIN:protocol:EMBER`. The Ember+ bench server is a different thing: `PODS/POD.protocols/PROTOCOL.DEV.EMBER`.
