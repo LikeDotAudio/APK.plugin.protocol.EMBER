@@ -12,7 +12,7 @@ Crate `apkaudio-ember` (`SRC/Cargo.toml`), standalone (SDK by tag), and a member
 | `SRC/src/tree.rs` | pure BER, no PyO3: `parse_tag` (incl. high-tag-number form), `parse_length` (short and long form; `0x80` indefinite refused), `parse_ber_tlv` (crate-private, `nom`; constructed TLVs recurse); public `read_tlv` → `(BerTlv, rest)` or `BerError`; `self_test_tlv` |
 | `SRC/src/py.rs` | `--features python` only: `EmberParser.parse_ber_payload(bytes)` → nested dicts `{tag, is_constructed, class, value}` or `None`, and the PyO3 module `oaembertree_rs` |
 | `SRC/src/self_test.rs` | `self_test(Depth)` and `self_test_json(word)` under `apkaudio_contracts::self_test`, module name `ember` |
-| `SRC/config.ini` | `[ember] topic = APK.audio/System/Protocols/ember` |
+| `SRC/config.ini` | `[ember]` section with no keys; the host derives `APK.audio/System/Protocols/ember` from the section name |
 
 ## Data flow
 
@@ -20,7 +20,7 @@ bytes → `parse_ber_tlv` → `BerTlv { tag, is_constructed, class, value | chil
 
 ## On the bus (not by this crate)
 
-The BareMetal orchestrator walks `POD.THICK/LIBRARY/`, reads `topic` from this `config.ini`, and publishes retained `…/ember/config` (the file as JSON), `…/ember/status` (`online`) and `…/ember/host`. The self test is reached through the contract's `outgoing/selftest_run`.
+The BareMetal orchestrator walks `POD.THICK/LIBRARY/`, derives the module topic from the `[ember]` section of this `config.ini`, and publishes retained `…/ember/config` (the file as JSON), `…/ember/status` (`online`) and `…/ember/host`. The self test is reached through the contract's `outgoing/selftest_run`.
 
 ## Use
 
